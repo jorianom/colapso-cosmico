@@ -1,6 +1,7 @@
 import EnemyController from "./EnemyController.js";
 import Player from "./Player.js";
 import BulletController from "./BulletController.js";
+import BlackHoleController from "./BlackHoleController.js";
 
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
@@ -20,20 +21,41 @@ const enemyController = new EnemyController(
 );
 const player = new Player(canvas, 3, playerBulletController);
 
+const blackHoleController = new BlackHoleController(
+  canvas,
+  player,
+  [playerBulletController, enemyBulletController],
+  {
+    spawnIntervalFrames: 60 * 10, // cada 10s
+    lifespanFrames: 60 * 7,       // duran 7s
+    minDistanceToPlayer: 140,
+    holeSize: 96,
+    glowColor: "rgba(140,120,255,0.95)",
+    glowBlur: 26,
+    distortionStrength: 0.7
+  }
+);
 let isGameOver = false;
 let didWin = false;
 
-function game() {
-  checkGameOver();
-  ctx.drawImage(background, 0, 0, canvas.width, canvas.height);
-  displayGameOver();
-  if (!isGameOver) {
-    enemyController.draw(ctx);
-    player.draw(ctx);
-    playerBulletController.draw(ctx);
-    enemyBulletController.draw(ctx);
+function game(deltaTime) {
+  if (isGameOver) {
+    displayGameOver();
+    return;
   }
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(background, 0, 0, canvas.width, canvas.height);
+
+  enemyController.draw(ctx, deltaTime);
+  player.draw(ctx, deltaTime);
+  playerBulletController.draw(ctx, deltaTime);
+  enemyBulletController.draw(ctx, deltaTime);
+  blackHoleController.draw(ctx, deltaTime);
+
+  checkGameOver();
 }
+
 
 function displayGameOver() {
   if (isGameOver) {
@@ -55,6 +77,7 @@ function checkGameOver() {
 
   if (
     enemyBulletController.collideWith(player) ||
+    playerBulletController.collideWith(player) ||
     enemyController.collideWith(player)
   ) {
     isGameOver = true;
@@ -65,4 +88,14 @@ function checkGameOver() {
     isGameOver = true;
   }
 }
-setInterval(game, 1000 / 60);
+let lastFrameTime = performance.now();
+
+function loop(currentTime) {
+  const deltaTime = (currentTime - lastFrameTime) / (1000 / 60); // normaliza a 60 FPS
+  lastFrameTime = currentTime;
+
+  game(deltaTime);
+  requestAnimationFrame(loop);
+}
+
+requestAnimationFrame(loop);

@@ -14,17 +14,32 @@ export default class BulletController {
     this.shootSound.volume = 0.01;
   }
 
-  draw(ctx) {
-    this.bullets = this.bullets.filter(
-      (bullet) => bullet.y + bullet.width > 0 && bullet.y <= this.canvas.height
-    );
-    this.bullets.forEach((bullet) => bullet.draw(ctx));
+  draw(ctx, deltaTime) {
+    // Eliminar balas que ya salieron completamente de pantalla
+    this.bullets = this.bullets.filter((bullet) => {
+      const onScreen =
+        bullet.y + bullet.height > 0 &&
+        bullet.y < this.canvas.height &&
+        bullet.x + bullet.width > 0 &&
+        bullet.x < this.canvas.width;
+      return onScreen;
+    });
+
+    // Dibujar cada bala
+    for (const bullet of this.bullets) {
+      bullet.draw(ctx, deltaTime);
+    }
+
+    // Reducir cooldown de disparo
     if (this.timeTillNextBulletAllowed > 0) {
       this.timeTillNextBulletAllowed--;
     }
   }
 
   collideWith(sprite) {
+    if (Math.abs(this.x - sprite.x) > 120 || Math.abs(this.y - sprite.y) > 120) {
+      return false;
+    }
     const bulletThatHitSpriteIndex = this.bullets.findIndex((bullet) =>
       bullet.collideWith(sprite)
     );
@@ -44,7 +59,7 @@ export default class BulletController {
     ) {
       const bullet = new Bullet(this.canvas, x, y, velocity, this.bulletColor);
       this.bullets.push(bullet);
-      if (this.soundEnabled) {
+      if (this.soundEnabled && this.shootSound.paused) {
         this.shootSound.currentTime = 0;
         this.shootSound.play();
       }

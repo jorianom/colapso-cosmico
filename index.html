@@ -5,8 +5,9 @@
     <meta name="viewport"
           content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <title>Space Invaders</title>
+    <title>Colapso Cósmico</title>
     <link rel="icon" type="image/x-icon" href="images/player.png">
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
     <style>
         body {
             background: black;
@@ -20,6 +21,44 @@
 
         .logo {
             margin: 30px 0 10px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 2.5rem;
+            color: #ffffff;
+            text-align: center;
+            text-shadow: 
+                0 0 10px #00ff00,
+                0 0 20px #00ff00,
+                0 0 30px #00ff00,
+                0 0 40px #00ff00,
+                0 0 70px #00ff00,
+                0 0 80px #00ff00,
+                0 0 100px #00ff00;
+            animation: glow 2s ease-in-out infinite alternate;
+            letter-spacing: 0.1em;
+            line-height: 1.4;
+        }
+
+        @keyframes glow {
+            from {
+                text-shadow: 
+                    0 0 5px #00ff00,
+                    0 0 10px #00ff00,
+                    0 0 15px #00ff00,
+                    0 0 20px #00ff00,
+                    0 0 35px #00ff00,
+                    0 0 40px #00ff00,
+                    0 0 50px #00ff00;
+            }
+            to {
+                text-shadow: 
+                    0 0 10px #00ff00,
+                    0 0 20px #00ff00,
+                    0 0 30px #00ff00,
+                    0 0 40px #00ff00,
+                    0 0 70px #00ff00,
+                    0 0 80px #00ff00,
+                    0 0 100px #00ff00;
+            }
         }
 
         .canvas-container {
@@ -76,7 +115,7 @@
     </style>
 </head>
 <body>
-    <img class="logo" src="images/space-invaders-white.png" width="300" height="125" alt="space invaders">
+    <h1 class="logo">COLAPSO<br>CÓSMICO</h1>
     <p><kbd>&leftarrow;</kbd><kbd>&rightarrow;</kbd> to move <kbd style="margin-left: 20px;">Spacebar</kbd> to shoot</p>
     <div class="canvas-container">
         <canvas id="game"></canvas>

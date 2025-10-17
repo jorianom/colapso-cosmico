@@ -15,8 +15,8 @@ export default class EnemyController {
   currentDirection = MovingDirection.right;
   xVelocity = 0;
   yVelocity = 0;
-  defaultXVelocity = 1;
-  defaultYVelocity = 1;
+  defaultXVelocity = 0.5;
+  defaultYVelocity = 0.5;
   moveDownTimerDefault = 30;
   moveDownTimer = this.moveDownTimerDefault;
   fireBulletTimerDefault = 100;
@@ -43,15 +43,16 @@ export default class EnemyController {
   }
 
   collisionDetection() {
-    this.enemyRows.forEach((enemyRow) => {
-      enemyRow.forEach((enemy, enemyIndex) => {
+    for (const enemyRow of this.enemyRows) {
+      for (let enemyIndex = enemyRow.length - 1; enemyIndex >= 0; enemyIndex--) {
+        const enemy = enemyRow[enemyIndex];
         if (this.playerBulletController.collideWith(enemy)) {
           this.enemyDeathSound.currentTime = 0;
           this.enemyDeathSound.play();
           enemyRow.splice(enemyIndex, 1);
         }
-      });
-    });
+      }
+    }
 
     this.enemyRows = this.enemyRows.filter((enemyRow) => enemyRow.length > 0);
   }
@@ -86,7 +87,7 @@ export default class EnemyController {
       if (this.currentDirection === MovingDirection.right) {
         this.xVelocity = this.defaultXVelocity;
         this.yVelocity = 0;
-        const rightMostEnemy = enemyRow[enemyRow.length - 1];
+        const rightMostEnemy = enemyRow.at(-1);
         if (rightMostEnemy.x + rightMostEnemy.width >= this.canvas.width) {
           this.currentDirection = MovingDirection.downLeft;
           break;
@@ -122,23 +123,23 @@ export default class EnemyController {
   }
 
   drawEnemies(ctx) {
-    this.enemyRows.flat().forEach((enemy) => {
+    for (const enemy of this.enemyRows.flat()) {
       enemy.move(this.xVelocity, this.yVelocity);
       enemy.draw(ctx);
-    });
+    }
   }
 
   createEnemies() {
-    this.enemyMap.forEach((row, rowIndex) => {
+    for (const [rowIndex, row] of this.enemyMap.entries()) {
       this.enemyRows[rowIndex] = [];
-      row.forEach((enemyNumber, enemyIndex) => {
+      for (const [enemyIndex, enemyNumber] of row.entries()) {
         if (enemyNumber > 0) {
           this.enemyRows[rowIndex].push(
             new Enemy(enemyIndex * 55, rowIndex * 35, enemyNumber)
           );
         }
-      });
-    });
+      }
+    }
   }
 
   collideWith(sprite) {

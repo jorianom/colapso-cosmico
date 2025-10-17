@@ -19,11 +19,11 @@ export default class Player {
     document.addEventListener("keyup", this.keyup);
   }
 
-  draw(ctx) {
+  draw(ctx, deltaTime) {
     if (this.shootPressed === true) {
       this.bulletController.shoot(this.x + this.width / 2, this.y, 4, 10);
     }
-    this.move();
+    this.move(deltaTime);
     this.collideWithWalls();
     ctx.drawImage(this.image, this.x, this.y, this.width, this.height);
   }
@@ -40,11 +40,11 @@ export default class Player {
     }
   }
 
-  move() {
+  move(deltaTime) {
     if (this.rightPressed) {
-      this.x += this.velocity;
+      this.x += this.velocity * deltaTime;
     } else if (this.leftPressed) {
-      this.x += -this.velocity;
+      this.x += -this.velocity * deltaTime;
     }
   }
 
