@@ -10,19 +10,128 @@
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
     <style>
         body {
-            background: black;
+            background: black url('images/img/space.png') no-repeat center center fixed;
+            background-size: cover;
             display: flex;
             align-items: center;
-            flex-direction: column;
+            justify-content: center;
             margin: 0;
             padding: 0;
             height: 100vh;
+            gap: 30px;
+            overflow: hidden;
+        }
+
+        .left-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 280px; /* 🔒 Ancho fijo para evitar que el canvas se mueva */
+            min-width: 280px; /* 🔒 Asegurar ancho mínimo */
+            max-width: 280px;
+            padding: 15px;
+            flex-shrink: 0;
+            height: auto;
+            max-height: calc(100vh - 80px);
+            justify-content: center;
+            gap: 30px;
+        }
+
+        .info-section {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .dialogue-box {
+            background: rgba(0, 20, 40, 0.8);
+            border: 2px solid rgba(0, 255, 0, 0.3);
+            border-radius: 10px;
+            padding: 12px;
+            height: 180px; /* 🔒 Altura fija para evitar que el canvas se mueva */
+            width: 100%;
+            overflow-y: auto; /* Scroll si el contenido es muy largo */
+            box-shadow: 
+                0 0 20px rgba(0, 255, 0, 0.2),
+                inset 0 0 20px rgba(0, 0, 0, 0.5);
+            position: relative;
+            box-sizing: border-box;
+        }
+
+        .dialogue-text {
+            font-family: 'Courier New', monospace;
+            font-size: 0.8rem;
+            color: #00ff00;
+            line-height: 1.5;
+            text-shadow: 0 0 5px rgba(0, 255, 0, 0.5);
+            opacity: 0;
+            animation: fadeIn 0.5s forwards;
+        }
+
+        @keyframes fadeIn {
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes fadeOut {
+            to {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+        }
+
+        .dialogue-text.fade-out {
+            animation: fadeOut 0.5s forwards;
+        }
+
+        .dialogue-cursor {
+            display: inline-block;
+            width: 8px;
+            height: 14px;
+            background: #00ff00;
+            margin-left: 2px;
+            animation: blink 0.7s infinite;
+        }
+
+        @keyframes blink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0; }
+        }
+
+        .audio-indicator {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            gap: 2px;
+            align-items: flex-end;
+        }
+
+        .audio-bar {
+            width: 3px;
+            background: #00ff00;
+            border-radius: 2px;
+            animation: audioWave 0.6s ease-in-out infinite;
+        }
+
+        .audio-bar:nth-child(1) { animation-delay: 0s; height: 8px; }
+        .audio-bar:nth-child(2) { animation-delay: 0.1s; height: 12px; }
+        .audio-bar:nth-child(3) { animation-delay: 0.2s; height: 16px; }
+        .audio-bar:nth-child(4) { animation-delay: 0.3s; height: 10px; }
+
+        @keyframes audioWave {
+            0%, 100% { transform: scaleY(0.3); }
+            50% { transform: scaleY(1); }
         }
 
         .logo {
-            margin: 30px 0 10px;
+            margin: 0 0 25px 0;
             font-family: 'Press Start 2P', cursive;
-            font-size: 2.5rem;
+            font-size: 1.6rem;
             color: #ffffff;
             text-align: center;
             text-shadow: 
@@ -62,12 +171,25 @@
         }
 
         .canvas-container {
-            padding: 20px;
+            padding: 15px;
             border-radius: 20px;
             animation: border 8s infinite;
             -webkit-transition: all 1000ms linear;
             -ms-transition: all 1000ms linear;
             transition: all 1000ms linear;
+            max-height: 90vh;
+            max-width: 90vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        #game {
+            max-height: calc(90vh - 30px);
+            max-width: calc(90vh - 30px);
+            width: 600px;
+            height: 600px;
         }
 
         @keyframes border {
@@ -80,9 +202,13 @@
         }
 
         p {
-            color: darkgray;
+            color: #cccccc;
             font-family: Helvetica, sans-serif;
-            margin-bottom: 30px;
+            margin: 0 0 15px 0;
+            text-align: center;
+            line-height: 1.6;
+            font-size: 0.85rem;
+            width: 100%;
         }
 
         kbd {
@@ -94,33 +220,205 @@
         }
 
         #play-again {
-            margin-top: -18rem;
+            position: absolute;
+            top: 62.5%;
+            left: 50%;
+            transform: translate(-50%, -50%);
             display: none;
             cursor: pointer;
-            font-size: 1.4rem;
-            background: transparent;
-            border: gray 2px solid;
-            color: white;
-            padding: 10px 24px;
-            border-radius: 10px;
-            transition: all 500ms linear;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 1.2rem;
+            background: rgba(0, 20, 0, 0.7);
+            border: 3px solid #00ff00;
+            color: #ffffff;
+            padding: 20px 40px;
+            border-radius: 15px;
+            transition: all 300ms ease;
+            text-shadow: 
+                0 0 10px #00ff00,
+                0 0 20px #00ff00,
+                0 0 30px #00ff00,
+                0 0 40px #00ff00;
+            box-shadow: 
+                0 0 20px rgba(0, 255, 0, 0.5),
+                0 0 40px rgba(0, 255, 0, 0.3),
+                inset 0 0 20px rgba(0, 255, 0, 0.1);
+            letter-spacing: 0.1em;
+            backdrop-filter: blur(10px);
+            animation: glowButton 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glowButton {
+            from {
+                box-shadow: 
+                    0 0 10px rgba(0, 255, 0, 0.3),
+                    0 0 20px rgba(0, 255, 0, 0.2),
+                    inset 0 0 10px rgba(0, 255, 0, 0.05);
+                text-shadow: 
+                    0 0 5px #00ff00,
+                    0 0 10px #00ff00,
+                    0 0 15px #00ff00,
+                    0 0 20px #00ff00;
+            }
+            to {
+                box-shadow: 
+                    0 0 20px rgba(0, 255, 0, 0.5),
+                    0 0 40px rgba(0, 255, 0, 0.3),
+                    inset 0 0 20px rgba(0, 255, 0, 0.1);
+                text-shadow: 
+                    0 0 10px #00ff00,
+                    0 0 20px #00ff00,
+                    0 0 30px #00ff00,
+                    0 0 40px #00ff00;
+            }
         }
 
         #play-again:hover {
-            animation: border 8s infinite;
-            -webkit-transition: all 1000ms linear;
-            -ms-transition: all 1000ms linear;
-            transition: all 1000ms linear;
+            transform: translate(-50%, -50%) scale(1.1);
+            background: rgba(0, 40, 0, 0.9);
+            box-shadow: 
+                0 0 30px rgba(0, 255, 0, 0.8),
+                0 0 60px rgba(0, 255, 0, 0.6),
+                inset 0 0 30px rgba(0, 255, 0, 0.2);
+            text-shadow: 
+                0 0 15px #00ff00,
+                0 0 30px #00ff00,
+                0 0 45px #00ff00,
+                0 0 60px #00ff00;
+            border-color: #00ff88;
+        }
+
+        #play-again:active {
+            transform: translate(-50%, -50%) scale(0.95);
+        }
+
+        #continue-level {
+            position: absolute;
+            top: 75%; /* 🔽 Mover más abajo para no tapar el mensaje */
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: none;
+            cursor: pointer;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 1.2rem;
+            background: rgba(0, 20, 0, 0.7);
+            border: 3px solid #00ff00;
+            color: #ffffff;
+            padding: 20px 40px;
+            border-radius: 15px;
+            transition: all 300ms ease;
+            text-shadow: 
+                0 0 10px #00ff00,
+                0 0 20px #00ff00,
+                0 0 30px #00ff00,
+                0 0 40px #00ff00;
+            box-shadow: 
+                0 0 20px rgba(0, 255, 0, 0.5),
+                0 0 40px rgba(0, 255, 0, 0.3),
+                inset 0 0 20px rgba(0, 255, 0, 0.1);
+            letter-spacing: 0.1em;
+            backdrop-filter: blur(10px);
+            animation: glowButton 2s ease-in-out infinite alternate;
+        }
+
+        #continue-level:hover {
+            transform: translate(-50%, -50%) scale(1.1);
+            background: rgba(0, 40, 0, 0.9);
+            box-shadow: 
+                0 0 30px rgba(0, 255, 0, 0.8),
+                0 0 60px rgba(0, 255, 0, 0.6),
+                inset 0 0 30px rgba(0, 255, 0, 0.2);
+            text-shadow: 
+                0 0 15px #00ff00,
+                0 0 30px #00ff00,
+                0 0 45px #00ff00,
+                0 0 60px #00ff00;
+            border-color: #00ff88;
+        }
+
+        #continue-level:active {
+            transform: translate(-50%, -50%) scale(0.95);
+        }
+
+        #start-game {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: block;
+            cursor: pointer;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 1.5rem;
+            background: rgba(0, 20, 0, 0.7);
+            border: 3px solid #00ff00;
+            color: #ffffff;
+            padding: 25px 50px;
+            border-radius: 15px;
+            transition: all 300ms ease;
+            text-shadow: 
+                0 0 10px #00ff00,
+                0 0 20px #00ff00,
+                0 0 30px #00ff00,
+                0 0 40px #00ff00;
+            box-shadow: 
+                0 0 20px rgba(0, 255, 0, 0.5),
+                0 0 40px rgba(0, 255, 0, 0.3),
+                inset 0 0 20px rgba(0, 255, 0, 0.1);
+            letter-spacing: 0.1em;
+            backdrop-filter: blur(10px);
+            animation: glowButton 2s ease-in-out infinite alternate;
+            z-index: 1000;
+        }
+
+        #start-game:hover {
+            transform: translate(-50%, -50%) scale(1.1);
+            background: rgba(0, 40, 0, 0.9);
+            box-shadow: 
+                0 0 30px rgba(0, 255, 0, 0.8),
+                0 0 60px rgba(0, 255, 0, 0.6),
+                inset 0 0 30px rgba(0, 255, 0, 0.2);
+            text-shadow: 
+                0 0 15px #00ff00,
+                0 0 30px #00ff00,
+                0 0 45px #00ff00,
+                0 0 60px #00ff00;
+            border-color: #00ff88;
+        }
+
+        #start-game:active {
+            transform: translate(-50%, -50%) scale(0.95);
         }
     </style>
 </head>
 <body>
-    <h1 class="logo">COLAPSO<br>CÓSMICO</h1>
-    <p><kbd>&leftarrow;</kbd><kbd>&rightarrow;</kbd> to move <kbd style="margin-left: 20px;">Spacebar</kbd> to shoot</p>
+    <div class="left-section">
+        <div class="info-section">
+            <h1 class="logo">COLAPSO<br>CÓSMICO</h1>
+            <p style="color: #cccccc; font-size: 0.85rem; margin: 15px 0 5px 0; text-align: center;">
+                <kbd>&leftarrow;</kbd><kbd>&rightarrow;</kbd> Navegar el espacio-tiempo<br>
+                <kbd style="margin-top: 8px; display: inline-block;">Spacebar</kbd> Disparar fotones
+            </p>
+            <p style="color: #00ff88; font-size: 0.7rem; font-style: italic; text-align: center; margin-top: 10px;">
+                "Nada escapa del horizonte de eventos..."
+            </p>
+        </div>
+        <div class="dialogue-box">
+            <div class="audio-indicator" id="audioIndicator" style="display: none;">
+                <div class="audio-bar"></div>
+                <div class="audio-bar"></div>
+                <div class="audio-bar"></div>
+                <div class="audio-bar"></div>
+            </div>
+            <p class="dialogue-text" id="dialogueText"></p>
+        </div>
+    </div>
     <div class="canvas-container">
         <canvas id="game"></canvas>
+        <button id="start-game">Start Game</button>
+        <button id="play-again" onClick="window.location.reload();">Play again</button>
+        <button id="continue-level" style="display: none;">Continuar</button>
     </div>
-    <button id="play-again" onClick="window.location.reload();">Play again</button>
+    <script type="module" src="dialogue.js"></script>
     <script type="module" src="index.js"></script>
 </body>
 </html>

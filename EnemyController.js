@@ -29,15 +29,18 @@ export default class EnemyController {
 
     this.enemyDeathSound = new Audio("sounds/enemy-death.wav");
     this.enemyDeathSound.volume = 0.001;
+    
+    // 🎆 Referencia al pool de partículas (se inyectará desde index.js)
+    this.particlePool = null;
 
     this.createEnemies();
   }
 
-  draw(ctx) {
+  draw(ctx, deltaTime = 1) {
     this.decrementMoveDownTimer();
     this.updateVelocityAndDirection();
     this.collisionDetection();
-    this.drawEnemies(ctx);
+    this.drawEnemies(ctx, deltaTime);
     this.resetMoveDownTimer();
     this.fireBullet();
   }
@@ -46,9 +49,35 @@ export default class EnemyController {
     for (const enemyRow of this.enemyRows) {
       for (let enemyIndex = enemyRow.length - 1; enemyIndex >= 0; enemyIndex--) {
         const enemy = enemyRow[enemyIndex];
+        
         if (this.playerBulletController.collideWith(enemy)) {
-          this.enemyDeathSound.currentTime = 0;
-          this.enemyDeathSound.play();
+          if (!enemy.isDying) {
+            // 🎆 Iniciar animación de muerte
+            enemy.startDeath();
+            
+            // 🎆 Spawn partículas de explosión
+            if (this.particlePool) {
+              this.particlePool.spawnExplosion(
+                enemy.x + enemy.width / 2,
+                enemy.y + enemy.height / 2,
+                {
+                  color: enemy.getExplosionColors(),
+                  particleCount: 10,
+                  minSpeed: 1.5,
+                  maxSpeed: 3.5,
+                  life: 35
+                }
+              );
+            }
+            
+            // Sonido
+            this.enemyDeathSound.currentTime = 0;
+            this.enemyDeathSound.play();
+          }
+        }
+        
+        // 🎆 Remover DESPUÉS de que termine la animación
+        if (enemy.isDying && enemy.isDeathComplete()) {
           enemyRow.splice(enemyIndex, 1);
         }
       }
@@ -61,6 +90,10 @@ export default class EnemyController {
     if (this.fireBulletTimer <= 0) {
       this.fireBulletTimer = this.fireBulletTimerDefault;
       const allEnemies = this.enemyRows.flat();
+      
+      // ✅ Validar que haya enemigos antes de disparar
+      if (allEnemies.length === 0) return;
+      
       const enemyIndex = Math.floor(Math.random() * allEnemies.length);
       const enemy = allEnemies[enemyIndex];
       this.enemyBulletController.shoot(enemy.x, enemy.y, -3);
@@ -122,10 +155,15 @@ export default class EnemyController {
     return false;
   }
 
-  drawEnemies(ctx) {
-    for (const enemy of this.enemyRows.flat()) {
-      enemy.move(this.xVelocity, this.yVelocity);
-      enemy.draw(ctx);
+  drawEnemies(ctx, deltaTime) {
+    for (const enemyRow of this.enemyRows) {
+      for (const enemy of enemyRow) {
+        // Solo mover si no está muriendo
+        if (!enemy.isDying) {
+          enemy.move(this.xVelocity, this.yVelocity);
+        }
+        enemy.draw(ctx, deltaTime);
+      }
     }
   }
 
@@ -144,5 +182,32 @@ export default class EnemyController {
 
   collideWith(sprite) {
     return this.enemyRows.flat().some((enemy) => enemy.collideWith(sprite));
+  }
+  
+  // 🎆 Inyectar pool de partículas
+  setParticlePool(particlePool) {
+    this.particlePool = particlePool;
+  }
+  
+  // 🔧 Métodos para configuración dinámica de nivel
+  setVelocity(xVel, yVel) {
+    this.defaultXVelocity = xVel;
+    this.defaultYVelocity = yVel;
+  }
+  
+  setFireRate(rate) {
+    this.fireBulletTimerDefault = rate;
+    this.fireBulletTimer = rate;
+  }
+  
+  // 🔄 Resetear enemigos para nuevo nivel
+  resetEnemies() {
+    this.enemyRows = [];
+    this.createEnemies();
+    this.currentDirection = MovingDirection.right;
+    this.xVelocity = 0;
+    this.yVelocity = 0;
+    this.moveDownTimer = this.moveDownTimerDefault;
+    this.fireBulletTimer = this.fireBulletTimerDefault;
   }
 }

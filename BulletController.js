@@ -66,4 +66,14 @@ export default class BulletController {
       this.timeTillNextBulletAllowed = timeTillNextBulletAllowed;
     }
   }
+  
+  // 🔧 Actualizar velocidad de balas
+  setBulletSpeed(speed) {
+    this.bulletVelocity = speed;
+  }
+  
+  // 🧹 Limpiar todas las balas
+  clearAllBullets() {
+    this.bullets = [];
+  }
 }

@@ -14,12 +14,24 @@ export default class Player {
     this.height = 48;
     this.image = new Image();
     this.image.src = "images/player.png";
+    
+    // 🎆 Propiedades de animación de muerte
+    this.isDying = false;
+    this.deathTimer = 0;
+    this.deathDuration = 60; // frames (~1s @ 60fps)
 
     document.addEventListener("keydown", this.keydown);
     document.addEventListener("keyup", this.keyup);
   }
 
   draw(ctx, deltaTime) {
+    // 🎆 Animación de muerte
+    if (this.isDying) {
+      this.updateDeathAnimation(deltaTime);
+      this.drawDeathAnimation(ctx);
+      return;
+    }
+    
     if (this.shootPressed === true) {
       this.bulletController.shoot(this.x + this.width / 2, this.y, 4, 10);
     }
@@ -71,4 +83,48 @@ export default class Player {
       this.shootPressed = false;
     }
   };
+  
+  // 🎆 Iniciar animación de muerte
+  startDeath() {
+    this.isDying = true;
+    this.deathTimer = 0;
+  }
+  
+  // 🔄 Actualizar animación de muerte
+  updateDeathAnimation(deltaTime) {
+    this.deathTimer += deltaTime;
+  }
+  
+  // 🎨 Dibujar animación de muerte (fade-out + rotación)
+  drawDeathAnimation(ctx) {
+    const progress = this.deathTimer / this.deathDuration;
+    
+    ctx.save();
+    ctx.globalAlpha = 1 - progress;
+    ctx.translate(this.x + this.width / 2, this.y + this.height / 2);
+    ctx.rotate(progress * Math.PI * 2); // Giro completo
+    ctx.drawImage(this.image, -this.width / 2, -this.height / 2, this.width, this.height);
+    ctx.restore();
+  }
+  
+  // ✅ Verificar si la animación terminó
+  isDeathComplete() {
+    return this.deathTimer >= this.deathDuration;
+  }
+  
+  // 🔄 Resetear jugador para nuevo nivel
+  reset() {
+    this.x = this.canvas.width / 2;
+    this.y = this.canvas.height - 50;
+    this.isDying = false;
+    this.deathTimer = 0;
+    this.rightPressed = false;
+    this.leftPressed = false;
+    this.shootPressed = false;
+  }
+  
+  // 🔧 Actualizar velocidad
+  setVelocity(vel) {
+    this.velocity = vel;
+  }
 }
